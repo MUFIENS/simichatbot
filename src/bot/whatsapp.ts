@@ -80,6 +80,8 @@ export class WhatsAppBot {
     if (qr) {
       logger.info('[QR] Meminta scan QR code... (Gunakan tema terminal gelap jika tidak terbaca)');
       qrcode.generate(qr, { small: true });
+      const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(qr)}`;
+      logger.info(`\n[QR] ⚠️ JIKA QR DI ATAS PECAH, KLIK LINK INI UNTUK MELIHAT QR-NYA: ${qrImageUrl}\n`);
     }
 
     if (connection === 'close') {
