@@ -78,10 +78,13 @@ export class WhatsAppBot {
 
     // 1. Munculin QR Code buat login
     if (qr) {
-      logger.info('[QR] Meminta scan QR code... (Gunakan tema terminal gelap jika tidak terbaca)');
-      qrcode.generate(qr, { small: true });
       const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(qr)}`;
-      logger.info(`\n[QR] ⚠️ JIKA QR DI ATAS PECAH, KLIK LINK INI UNTUK MELIHAT QR-NYA: ${qrImageUrl}\n`);
+      console.log('\n======================================================================');
+      console.log('[PENTING] JIKA QR CODE DI BAWAH PECAH/RUSAK, BUKA LINK INI DI BROWSER:');
+      console.log(qrImageUrl);
+      console.log('======================================================================\n');
+      
+      qrcode.generate(qr); // Menghapus { small: true } agar menggunakan blok besar standar
     }
 
     if (connection === 'close') {
