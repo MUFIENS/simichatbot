@@ -80,11 +80,13 @@ export class WhatsAppBot {
     if (qr) {
       const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(qr)}`;
       console.log('\n======================================================================');
-      console.log('[PENTING] JIKA QR CODE DI BAWAH PECAH/RUSAK, BUKA LINK INI DI BROWSER:');
+      console.log('🌟 [PENTING] SCAN QR CODE ANDA MELALUI LINK DI BAWAH INI 🌟');
+      console.log('Buka link ini di browser HP atau Komputer Anda:');
       console.log(qrImageUrl);
       console.log('======================================================================\n');
       
-      qrcode.generate(qr); // Menghapus { small: true } agar menggunakan blok besar standar
+      // Kita matikan fitur print QR di terminal karena terminal Railway selalu memecah gambarnya
+      // qrcode.generate(qr); 
     }
 
     if (connection === 'close') {
