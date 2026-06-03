@@ -1,26 +1,26 @@
-# Dependencies
+# File gede
 node_modules/
 
-# Environment Variables
+# Adalah pokoknya
 .env
 .env.local
 
-# Build output
+# Hasil build typescript, ga usah di-upload
 dist/
 build/
 
-# WhatsApp Auth State (Sangat penting agar session tidak bocor)
+# Folder rahasia Baileys (kalo bocor orang bisa bajak WA bot)
 auth/
 
-# Temporary files (untuk media / sticker processing)
+# File sampah / temporary waktu bot lagi ngerender stiker
 temp/
 *.tmp
 
-# Logs
+# Log terminal biar ga menuhi repo
 logs/
 *.log
 npm-debug.log*
 
-# OS generated files
+# File bawaan OS Windows/Mac yang ga penting
 .DS_Store
 Thumbs.db

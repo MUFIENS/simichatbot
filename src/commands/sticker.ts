@@ -4,7 +4,7 @@ import { downloadMedia } from '../utils/downloadMedia';
 import { processImageToSticker } from '../services/imageToSticker';
 import { processVideoToSticker } from '../services/videoToSticker';
 
-const MAX_VIDEO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_VIDEO_SIZE_BYTES = 5 * 1024 * 1024; // Maksimal 5MB (WA emang pelit ngasih limit sticker wkwk)
 const MAX_VIDEO_DURATION_SEC = 10;
 
 export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessageInfo, cmd: string) {
@@ -12,20 +12,20 @@ export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessag
   if (!remoteJid) return;
 
   try {
-    // 1. Detect media from direct message or quoted message
+    // 1. Cari tau ini ngirim media langsung atau nge-reply chat yang ada medianya
     const message = msg.message;
     if (!message) return;
 
     const isImage = message.imageMessage;
     const isVideo = message.videoMessage;
     
-    // Check if it's a quoted message containing media
+    // Cek kalo dia nge-reply chat yang ada gambarnya
     const contextInfo = message.extendedTextMessage?.contextInfo || message.imageMessage?.contextInfo || message.videoMessage?.contextInfo;
     const quotedMessage = contextInfo?.quotedMessage;
     const isQuotedImage = quotedMessage?.imageMessage;
     const isQuotedVideo = quotedMessage?.videoMessage;
 
-    // Resolve the target media message
+    // Targetin ke pesan mana yang ada medianya
     const targetMediaMessage = isImage || isVideo || isQuotedImage || isQuotedVideo;
     const isTargetVideo = isVideo || isQuotedVideo;
 
@@ -44,10 +44,10 @@ export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessag
       return;
     }
 
-    // 2. Validate Video Size and Duration
+    // 2. Cek dulu ukuran & durasi videonya jangan sampe kegedean
     if (isTargetVideo) {
       const fileLength = targetMediaMessage.fileLength;
-      // Depending on Long implementation, it could be an object or number. Safely cast.
+      // Library Baileys kadang ngirim number, kadang object Long. Konvert dulu biar aman.
       let sizeBytes = 0;
       if (typeof fileLength === 'number') sizeBytes = fileLength;
       else if (fileLength && typeof (fileLength as unknown as { toNumber: () => number }).toNumber === 'function') sizeBytes = (fileLength as unknown as { toNumber: () => number }).toNumber();
@@ -65,12 +65,12 @@ export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessag
       }
     }
 
-    // 3. Download Media
+    // 3. Unduh medianya
     logger.info(`Downloading media for sticker command from ${remoteJid}...`);
     const mediaType = isTargetVideo ? 'video' : 'image';
     const mediaBuffer = await downloadMedia(targetMediaMessage, mediaType);
 
-    // 4. Process to WebP
+    // 4. Sulap jadi stiker (WebP)
     logger.info(`Processing ${mediaType} to sticker...`);
     let stickerBuffer: Buffer;
     if (isTargetVideo) {
@@ -79,7 +79,7 @@ export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessag
       stickerBuffer = await processImageToSticker(mediaBuffer);
     }
 
-    // 5. Send Sticker
+    // 5. Kirim balik stikernya
     logger.info(`Sending sticker to ${remoteJid}...`);
     await sock.sendMessage(remoteJid, { sticker: stickerBuffer }, { quoted: msg as WAMessage });
 

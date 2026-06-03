@@ -14,7 +14,7 @@ Jika ditanya tentang pemrograman, sains, matematika, atau pengetahuan rumit lain
 
 export class GeminiProvider implements AIProvider {
   private genAI: GoogleGenerativeAI;
-  private modelName = 'gemini-2.5-flash'; // Fastest stable model
+  private modelName = 'gemini-2.5-flash'; // Pake model flash aja biar ngebut
 
   constructor() {
     this.genAI = new GoogleGenerativeAI(env?.GEMINI_API_KEY || 'mock-key');

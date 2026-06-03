@@ -34,9 +34,9 @@ export async function addExifToWebp(webpBuffer: Buffer, packname: string, author
   const img = new webpmux.Image();
   await img.load(webpBuffer);
   
-  // Set EXIF metadata
+  // Masukin data EXIF (Biar ada nama pack stikernya)
   img.exif = exifBuffer;
 
-  // Save the modified image back to buffer
+  // Simpan balik gambar yang udah dimodif ke buffer
   return await img.save(null);
 }

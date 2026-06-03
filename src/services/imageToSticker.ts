@@ -15,7 +15,7 @@ export async function processImageToSticker(
   author: string = 'maliq'
 ): Promise<Buffer> {
   try {
-    // Convert image to WebP using Sharp
+    // Ubah fotonya jadi WebP pake Sharp (biar ukurannya kecil & background bisa transparan)
     const webpBuffer = await sharp(imageBuffer)
       .resize(512, 512, {
         fit: 'cover',
@@ -24,7 +24,7 @@ export async function processImageToSticker(
       .webp({ quality: 75, lossless: false })
       .toBuffer();
 
-    // Inject EXIF metadata
+    // Suntik metadata EXIF
     const finalBuffer = await addExifToWebp(webpBuffer, packName, author);
     return finalBuffer;
   } catch (error) {

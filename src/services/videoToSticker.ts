@@ -23,11 +23,11 @@ export async function processVideoToSticker(
   const tempOutput = path.join(os.tmpdir(), `webp_${tempId}.webp`);
 
   try {
-    // 1. Write the video buffer to a temporary file
+    // 1. Simpan buffer videonya ke file sementara (temp) dulu
     fs.writeFileSync(tempInput, videoBuffer);
 
-    // 2. Prepare FFmpeg arguments for WebP conversion
-    // WhatsApp animated stickers: 512x512, max 10s, loop=0
+    // 2. Siapin amunisi FFmpeg buat convert ke WebP
+    // Spek stiker animasi WA: kotak 512x512, durasi max 10 detik, terus di-loop
     const args = [
       '-i', tempInput,
       '-vcodec', 'libwebp',
@@ -45,13 +45,13 @@ export async function processVideoToSticker(
       tempOutput
     ];
 
-    // 3. Run FFmpeg
+    // 3. Eksekusi FFmpeg
     await runFFmpeg(args);
 
-    // 4. Read the generated WebP file
+    // 4. Baca hasil jadinya
     const webpBuffer = fs.readFileSync(tempOutput);
 
-    // 5. Inject EXIF metadata
+    // 5. Suntik metadata EXIF (buat nama author stikernya)
     const finalBuffer = await addExifToWebp(webpBuffer, packName, author);
     return finalBuffer;
 
@@ -59,7 +59,7 @@ export async function processVideoToSticker(
     logger.error(`Error processing video to sticker: ${error}`);
     throw new Error('Gagal memproses video menjadi stiker. Pastikan video tidak korup.');
   } finally {
-    // 6. Cleanup temporary files
+    // 6. Jangan lupa buang sampah (file temp-nya)
     await cleanupTempFiles([tempInput, tempOutput]);
   }
 }

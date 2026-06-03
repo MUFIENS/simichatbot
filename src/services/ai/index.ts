@@ -11,18 +11,18 @@ export class AIService {
   private responseCache = new Map<string, { response: string; timestamp: number }>();
   private userUsage = new Map<string, number[]>();
 
-  private readonly MAX_HISTORY = 20; // Maximum messages per user
-  private readonly EXPIRE_MS = 30 * 60 * 1000; // 30 minutes
-  private readonly CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-  private readonly QUOTA_LIMIT = 200; // 200 messages
-  private readonly QUOTA_WINDOW_MS = 3 * 60 * 60 * 1000; // 3 hours
+  private readonly MAX_HISTORY = 20; // Batas maksimal chat yang diingat (biar memori ngga jebol)
+  private readonly EXPIRE_MS = 30 * 60 * 1000; // Umur ingatannya 30 menit
+  private readonly CACHE_TTL_MS = 5 * 60 * 1000; // TTL Cache 5 menit
+  private readonly QUOTA_LIMIT = 200; // Jatah 200 chat
+  private readonly QUOTA_WINDOW_MS = 3 * 60 * 60 * 1000; // Window kuotanya 3 jam
   private readonly COOLDOWN_MS: number;
 
   constructor(provider?: AIProvider) {
     this.provider = provider || new GeminiProvider();
     this.COOLDOWN_MS = env?.AI_COOLDOWN_MS || 2000;
     
-    // Auto cleanup loop every 5 minutes
+    // Jalanin tukang bersih-bersih tiap 5 menit
     setInterval(() => this.cleanupExpired(), 5 * 60 * 1000).unref();
   }
 
@@ -65,14 +65,14 @@ export class AIService {
 
     // Enforce max history length (always keeping the most recent max)
     if (chat.messages.length > this.MAX_HISTORY) {
-      chat.messages.shift(); // Remove oldest
+      chat.messages.shift(); // Buang yang paling lama
     }
   }
 
   private cleanupExpired(): void {
     const now = Date.now();
     
-    // Cleanup History
+    // Bersihin histori chat
     let deletedCount = 0;
     for (const [userId, chat] of this.historyMap.entries()) {
       if (now - chat.lastInteraction > this.EXPIRE_MS) {
@@ -84,7 +84,7 @@ export class AIService {
       logger.info(`[AIService] Cleaned up ${deletedCount} expired chat histories.`);
     }
 
-    // Cleanup Quota
+    // Bersihin catatan kuota
     for (const [userId, timestamps] of this.userUsage.entries()) {
       const validTimestamps = timestamps.filter(t => now - t < this.QUOTA_WINDOW_MS);
       if (validTimestamps.length === 0) {
@@ -99,11 +99,11 @@ export class AIService {
     const now = Date.now();
     let timestamps = this.userUsage.get(userId) || [];
     
-    // Filter out timestamps older than the 3 hour window
+    // Buang log kuota yang umurnya udah lebih dari 3 jam
     timestamps = timestamps.filter(t => now - t < this.QUOTA_WINDOW_MS);
     
     if (timestamps.length >= this.QUOTA_LIMIT) {
-      this.userUsage.set(userId, timestamps); // update filtered list
+      this.userUsage.set(userId, timestamps); // Update daftarnya setelah difilter
       return { allowed: false, currentUsage: timestamps.length, remainingQuota: 0 };
     }
 
@@ -158,5 +158,5 @@ export class AIService {
   }
 }
 
-// Export a singleton instance for global use
+// Export satu instance aja biar bisa dipake bareng-bareng di mana aja
 export const aiService = new AIService();

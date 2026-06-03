@@ -7,7 +7,7 @@ export interface ChatMessage {
 
 export interface ChatHistory {
   messages: ChatMessage[];
-  lastInteraction: number; // Timestamp for auto-expire
+  lastInteraction: number; // Dicatet waktunya biar bisa dihapus kalo udah kadaluarsa
 }
 
 export interface AIProvider {

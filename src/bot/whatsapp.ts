@@ -13,14 +13,14 @@ export class WhatsAppBot {
   private reconnectInterval: NodeJS.Timeout | null = null;
 
   async init(): Promise<WASocket> {
-    // 2. Session Persistence di folder auth/
+    // 2. Simpan Sesi WA di folder auth/ biar ngga usah scan QR bolak-balik
     const authFolder = path.join(process.cwd(), 'auth');
     const { state, saveCreds } = await useMultiFileAuthState(authFolder);
 
     this.sock = makeWASocket({
       auth: state,
-      printQRInTerminal: false, // Matikan karena logger Pino akan merusak format baris QR
-      logger: logger as any, // Pino type workaround
+      printQRInTerminal: false, // Matiin dulu, soalnya logger Pino suka ngacak-acak gambar QR di terminal
+      logger: logger as any, // Ngakalin tipe data Pino
       browser: ['WA Sticker Bot', 'Chrome', '1.0.0'],
     });
 
@@ -76,7 +76,7 @@ export class WhatsAppBot {
   private handleConnectionUpdate(update: Partial<ConnectionState>) {
     const { connection, lastDisconnect, qr } = update;
 
-    // 1. QR Login
+    // 1. Munculin QR Code buat login
     if (qr) {
       logger.info('[QR] Meminta scan QR code... (Gunakan tema terminal gelap jika tidak terbaca)');
       qrcode.generate(qr, { small: true });
@@ -88,7 +88,7 @@ export class WhatsAppBot {
       
       logger.warn(`[DISCONNECTED] Connection closed. Reason: ${statusCode}`);
 
-      // 3. Auto Reconnect
+      // 3. Coba konek ulang kalo tiba-tiba putus
       if (shouldReconnect) {
         logger.info('[RECONNECTING] Mencoba reconnect otomatis...');
         this.reconnect();
@@ -114,7 +114,7 @@ export class WhatsAppBot {
 
   async stop() {
     if (this.sock) {
-      this.sock.end(undefined); // Safely end the socket
+      this.sock.end(undefined); // Tutup koneksi dengan aman
     }
   }
 }

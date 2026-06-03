@@ -8,7 +8,7 @@ export async function handleChatCommand(sock: WASocket, msg: proto.IWebMessageIn
   const remoteJid = msg.key?.remoteJid;
   if (!remoteJid) return;
 
-  // Ignore if cooldown is active
+  // Kalo lagi cooldown, cuekin aja biar ngga kena spam
   if (aiService.isCooldown(remoteJid)) {
     return;
   }
@@ -16,23 +16,23 @@ export async function handleChatCommand(sock: WASocket, msg: proto.IWebMessageIn
   aiService.setCooldown(remoteJid);
 
   try {
-    // Send presence "typing"
+    // Kasih status "sedang mengetik..." biar kayak manusia betulan
     await sock.sendPresenceUpdate('composing', remoteJid);
 
-    // Promise race for timeout
+    // Kita balap nih, mana yg lebih cepet: respon AI atau Timeout
     const timeoutPromise = new Promise<string>((_, reject) => {
       setTimeout(() => reject(new Error('TIMEOUT')), TIMEOUT_MS);
     });
 
-    // Run AI generation with timeout
+    // Jalanin AInya trus dibatasin waktunya
     const aiPromise = aiService.generateResponse(remoteJid, text);
     const responseText = await Promise.race([aiPromise, timeoutPromise]);
 
-    // Save history only on success
+    // Kalo sukses baru kita catet ke sejarah (history)
     aiService.addHistory(remoteJid, 'user', text);
     aiService.addHistory(remoteJid, 'model', responseText);
 
-    // Send the reply
+    // Gas kirim balasannya
     await sock.sendMessage(remoteJid, { text: responseText }, { quoted: msg as WAMessage });
 
   } catch (error: any) {
@@ -61,7 +61,7 @@ export async function handleChatCommand(sock: WASocket, msg: proto.IWebMessageIn
 
     await sock.sendMessage(remoteJid, { text: fallbackMsg }, { quoted: msg as WAMessage });
   } finally {
-    // Clear presence
+    // Hapus status ngetiknya
     await sock.sendPresenceUpdate('paused', remoteJid);
   }
 }

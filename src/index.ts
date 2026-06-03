@@ -9,7 +9,7 @@ async function bootstrap() {
   try {
     await bot.init();
     
-    // 5. Graceful Shutdown
+    // 5. Matiin server dengan aman (Graceful Shutdown)
     const shutdown = async (signal: string) => {
       logger.info(`\n[SHUTDOWN] Menerima sinyal ${signal}. Menutup koneksi...`);
       await bot.stop();
