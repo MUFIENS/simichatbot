@@ -1,0 +1,91 @@
+import { WASocket, proto, WAMessage } from '@whiskeysockets/baileys';
+import { logger } from '../utils/logger';
+import { downloadMedia } from '../utils/downloadMedia';
+import { processImageToSticker } from '../services/imageToSticker';
+import { processVideoToSticker } from '../services/videoToSticker';
+
+const MAX_VIDEO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_VIDEO_DURATION_SEC = 10;
+
+export async function handleStickerCommand(sock: WASocket, msg: proto.IWebMessageInfo, cmd: string) {
+  const remoteJid = msg.key?.remoteJid;
+  if (!remoteJid) return;
+
+  try {
+    // 1. Detect media from direct message or quoted message
+    const message = msg.message;
+    if (!message) return;
+
+    const isImage = message.imageMessage;
+    const isVideo = message.videoMessage;
+    
+    // Check if it's a quoted message containing media
+    const contextInfo = message.extendedTextMessage?.contextInfo || message.imageMessage?.contextInfo || message.videoMessage?.contextInfo;
+    const quotedMessage = contextInfo?.quotedMessage;
+    const isQuotedImage = quotedMessage?.imageMessage;
+    const isQuotedVideo = quotedMessage?.videoMessage;
+
+    // Resolve the target media message
+    const targetMediaMessage = isImage || isVideo || isQuotedImage || isQuotedVideo;
+    const isTargetVideo = isVideo || isQuotedVideo;
+
+    if (!targetMediaMessage) {
+      await sock.sendMessage(remoteJid, { text: 'Kirim foto dengan caption .s atau video dengan caption .v' }, { quoted: msg as WAMessage });
+      return;
+    }
+
+    if (cmd === '.s' && isTargetVideo) {
+      await sock.sendMessage(remoteJid, { text: 'Perintah .s hanya untuk foto. Gunakan .v untuk video.' }, { quoted: msg as WAMessage });
+      return;
+    }
+
+    if (cmd === '.v' && !isTargetVideo) {
+      await sock.sendMessage(remoteJid, { text: 'Perintah .v hanya untuk video. Gunakan .s untuk foto.' }, { quoted: msg as WAMessage });
+      return;
+    }
+
+    // 2. Validate Video Size and Duration
+    if (isTargetVideo) {
+      const fileLength = targetMediaMessage.fileLength;
+      // Depending on Long implementation, it could be an object or number. Safely cast.
+      let sizeBytes = 0;
+      if (typeof fileLength === 'number') sizeBytes = fileLength;
+      else if (fileLength && typeof (fileLength as unknown as { toNumber: () => number }).toNumber === 'function') sizeBytes = (fileLength as unknown as { toNumber: () => number }).toNumber();
+      else if (typeof fileLength === 'string') sizeBytes = parseInt(fileLength, 10);
+
+      if (sizeBytes > MAX_VIDEO_SIZE_BYTES) {
+        await sock.sendMessage(remoteJid, { text: 'Video terlalu besar. Maksimal 5MB.' }, { quoted: msg as WAMessage });
+        return;
+      }
+
+      const duration = (targetMediaMessage as proto.Message.IVideoMessage).seconds || 0;
+      if (duration > MAX_VIDEO_DURATION_SEC) {
+        await sock.sendMessage(remoteJid, { text: 'Video terlalu panjang. Maksimal 10 detik.' }, { quoted: msg as WAMessage });
+        return;
+      }
+    }
+
+    // 3. Download Media
+    logger.info(`Downloading media for sticker command from ${remoteJid}...`);
+    const mediaType = isTargetVideo ? 'video' : 'image';
+    const mediaBuffer = await downloadMedia(targetMediaMessage, mediaType);
+
+    // 4. Process to WebP
+    logger.info(`Processing ${mediaType} to sticker...`);
+    let stickerBuffer: Buffer;
+    if (isTargetVideo) {
+      stickerBuffer = await processVideoToSticker(mediaBuffer);
+    } else {
+      stickerBuffer = await processImageToSticker(mediaBuffer);
+    }
+
+    // 5. Send Sticker
+    logger.info(`Sending sticker to ${remoteJid}...`);
+    await sock.sendMessage(remoteJid, { sticker: stickerBuffer }, { quoted: msg as WAMessage });
+
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    logger.error(`Failed to handle sticker command: ${errorMessage}`);
+    await sock.sendMessage(remoteJid, { text: `Gagal membuat stiker: ${errorMessage}` }, { quoted: msg as WAMessage });
+  }
+}

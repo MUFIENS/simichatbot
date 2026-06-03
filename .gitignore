@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment Variables
+.env
+.env.local
+
+# Build output
+dist/
+build/
+
+# WhatsApp Auth State (Sangat penting agar session tidak bocor)
+auth/
+
+# Temporary files (untuk media / sticker processing)
+temp/
+*.tmp
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS generated files
+.DS_Store
+Thumbs.db
